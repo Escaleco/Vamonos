@@ -211,7 +211,7 @@ button{font-family:inherit}
 .preset:hover{border-color:var(--navy)}
 .preset.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:var(--bleu-c)}
 .bbox{background:var(--fond);border-radius:var(--r-l);padding:20px 18px}
-.bvals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bvals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px;margin-left:auto;margin-right:auto}
 .bval label{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:var(--gris);margin-bottom:6px}
 .bval label i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .bval .in{position:relative}
@@ -655,7 +655,7 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:48px;bac
 
             <fieldset class="step" data-step="0">
               <legend tabindex="-1">Votre budget</legend>
-              <p class="hint">Par passager, pour le trajet complet. Choisissez votre devise, une fourchette et le prix que vous aimeriez payer.</p>
+              <p class="hint">Par passager, pour le trajet complet. Choisissez votre devise, le prix que vous aimeriez payer et votre maximum.</p>
 
               <div class="devise" role="radiogroup" aria-label="Devise du budget">
                 <label class="chip"><input type="radio" name="devise" value="EUR" checked><span>EUR €</span></label>
@@ -667,20 +667,18 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:48px;bac
                 <div class="bbox">
                   <p class="bcur" id="bcur"></p>
                   <div class="bvals">
-                    <div class="bval"><label for="b-min"><i style="background:var(--navy)"></i>Minimum</label><div class="in"><input id="b-min" type="number" inputmode="numeric" min="0" max="10000" step="10" aria-describedby="e-budget"></div></div>
-                    <div class="bval cible"><label for="b-cible"><i style="background:var(--or)"></i>Idéal</label><div class="in"><input id="b-cible" type="number" inputmode="numeric" min="0" max="10000" step="10" aria-describedby="e-budget"></div></div>
+                                        <div class="bval cible"><label for="b-cible"><i style="background:var(--or)"></i>Idéal</label><div class="in"><input id="b-cible" type="number" inputmode="numeric" min="0" max="10000" step="10" aria-describedby="e-budget"></div></div>
                     <div class="bval"><label for="b-max"><i style="background:var(--navy)"></i>Maximum</label><div class="in"><input id="b-max" type="number" inputmode="numeric" min="0" max="10000" step="10" aria-describedby="e-budget"></div></div>
                   </div>
                   <div class="track" id="track">
                     <div class="rail"></div><div class="fill" id="fill"></div>
-                    <input type="range" class="r-min" id="r-min" min="0" max="2000" step="10" aria-label="Budget minimum">
                     <input type="range" class="r-max" id="r-max" min="0" max="2000" step="10" aria-label="Budget maximum">
                     <input type="range" class="r-cible" id="r-cible" min="0" max="2000" step="10" aria-label="Budget idéal">
                   </div>
                   <div class="ends"><span>0</span><span id="end-mid"></span><span id="end-max"></span></div>
                   <p class="bsum" id="bsum" aria-live="polite"></p>
                 </div>
-                <div class="err" id="e-budget">Corrigez la fourchette pour continuer : minimum ≤ idéal ≤ maximum.</div>
+                <div class="err" id="e-budget">Corrigez votre budget pour continuer : l'idéal ne peut pas dépasser le maximum.</div>
               </div>
 
               <div class="ctrl" style="margin-top:22px;text-align:center">
@@ -843,7 +841,7 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:48px;bac
         <details><summary>Mon vol peut-il faire une escale ?</summary><p>Oui. Ce qui compte est que votre point de départ ou votre destination finale soit au Mexique. Si vous voulez un vol direct, précisez-le dans le champ « Précisions ».</p></details>
         <details><summary>Dans quelle devise indiquer mon budget ?</summary><p>Celle que vous préférez : euro, peso mexicain ou dollar US. Nous vous répondons avec des prix dans la même devise.</p></details>
         <details><summary>Est-ce que je m'engage à acheter un billet ?</summary><p>Non. La demande est gratuite et sans engagement. Vous recevez une proposition et vous décidez de la suite.</p></details>
-        <details><summary>Pourquoi un budget minimum, idéal et maximum ?</summary><p>Le maximum nous indique la limite à ne pas dépasser, l'idéal le prix que vous aimeriez payer, et le minimum nous aide à comprendre le niveau de confort que vous acceptez (horaires, escales, bagages).</p></details>
+        <details><summary>Pourquoi un budget idéal et un budget maximum ?</summary><p>L'idéal est le prix que vous aimeriez payer ; le maximum est la limite à ne pas dépasser. Nous cherchons au plus près de l'idéal, et ne vous proposons jamais plus cher que le maximum.</p></details>
         <details><summary>Le prix est-il garanti ?</summary><p>Les prix dépendent des offres et promotions disponibles au moment de la recherche. Nous cherchons ce qui correspond le mieux à votre budget, sans pouvoir garantir un tarif à l'avance.</p></details>
         <details><summary>Que deviennent mes données ?</summary><p>Elles servent uniquement à traiter votre demande et à vous recontacter. Elles sont conservées <span data-cfg="conservation">12 mois</span> au maximum, et vous pouvez demander leur suppression à tout moment.</p></details>
       </div>
@@ -1230,39 +1228,38 @@ function startDemande() {
 }
 $("#trip-edit").addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); setTimeout(() => $("#f-dep").focus({ preventScroll: true }), 400); });
 
-/* Budget : minimum, idéal, maximum */
-const B = { min: 150, cible: 300, max: 500 };
+/* Budget : idéal et maximum */
+const B = { min: 0, cible: 300, max: 500 };
 const D = () => DEVISES[devise()];
-function budgetOk() { return [B.min, B.cible, B.max].every(v => Number.isFinite(v) && v >= 0 && v <= D().lim) && B.min <= B.cible && B.cible <= B.max && B.max >= 1; }
+function budgetOk() { return [B.min, B.cible, B.max].every(v => Number.isFinite(v) && v >= 0 && v <= D().lim) && B.cible <= B.max && B.max >= 1; }
 function paintBudget(from) {
   const RMAX = D().rmax;
-  ["min","max","cible"].forEach(k => { $("#r-" + k).max = RMAX; $("#r-" + k).step = D().step; $("#b-" + k).max = D().lim; $("#b-" + k).step = D().step; });
+  ["max","cible"].forEach(k => { $("#r-" + k).max = RMAX; $("#r-" + k).step = D().step; $("#b-" + k).max = D().lim; $("#b-" + k).step = D().step; });
   $("#bcur").textContent = { EUR: "Montants en euros (€)", MXN: "Montants en pesos mexicains (MXN)", USD: "Montants en dollars US (USD)" }[devise()];
   $("#end-mid").textContent = eur(RMAX / 2); $("#end-max").textContent = eur(RMAX) + " et +";
-  if (from !== "num") { $("#b-min").value = B.min; $("#b-cible").value = B.cible; $("#b-max").value = B.max; }
-  $("#r-min").value = Math.min(B.min, RMAX); $("#r-max").value = Math.min(B.max, RMAX); $("#r-cible").value = Math.min(B.cible, RMAX);
+  if (from !== "num") { $("#b-cible").value = B.cible; $("#b-max").value = B.max; }
+  $("#r-max").value = Math.min(B.max, RMAX); $("#r-cible").value = Math.min(B.cible, RMAX);
   const pct = v => Math.min(v, RMAX) / RMAX * 100;
-  $("#fill").style.left = pct(B.min) + "%"; $("#fill").style.width = Math.max(0, pct(B.max) - pct(B.min)) + "%";
+  $("#fill").style.left = "0%"; $("#fill").style.width = pct(B.max) + "%";
   $("#bsum").innerHTML = budgetOk()
-    ? `Entre <b>${eur(B.min)}</b> et <b>${eur(B.max)}</b> par passager, idéalement <b>${eur(B.cible)}</b>.`
-    : "Vérifiez votre fourchette : minimum ≤ idéal ≤ maximum.";
+    ? `Idéalement <b>${eur(B.cible)}</b> par passager, et <b>${eur(B.max)}</b> au maximum.`
+    : "Vérifiez votre budget : l'idéal ne peut pas dépasser le maximum.";
   if (touched.has("budget")) check("budget");
 }
 function fromRange(which) {
   const v = Number($("#r-" + which).value);
-  if (which === "min") { B.min = Math.min(v, B.max); if (B.cible < B.min) B.cible = B.min; }
-  if (which === "max") { B.max = Math.max(v, B.min); if (B.cible > B.max) B.cible = B.max; }
-  if (which === "cible") B.cible = Math.min(Math.max(v, B.min), B.max);
-  ["min","max","cible"].forEach(k => $("#r-" + k).style.zIndex = k === which ? 3 : (k === "cible" ? 2 : 1));
+    if (which === "max") { B.max = v; if (B.cible > B.max) B.cible = B.max; }
+  if (which === "cible") B.cible = Math.min(v, B.max);
+  ["max","cible"].forEach(k => $("#r-" + k).style.zIndex = k === which ? 3 : (k === "cible" ? 2 : 1));
   paintBudget();
 }
-["min","max","cible"].forEach(k => {
+["max","cible"].forEach(k => {
   $("#r-" + k).addEventListener("input", () => fromRange(k));
   $("#b-" + k).addEventListener("input", e => { B[k] = Math.round(Number(e.target.value)); paintBudget("num"); });
   $("#b-" + k).addEventListener("blur", () => { touched.add("budget"); check("budget"); });
 });
 $$('input[name="devise"]').forEach(r => r.addEventListener("change", () => {
-  [B.min, B.cible, B.max] = D().def; paintBudget();
+  [, B.cible, B.max] = D().def; paintBudget();
 }));
 
 const rules = {
@@ -1299,7 +1296,7 @@ function go(i) {
 function validStep(i) {
   let bad = null;
   stepFields[i].forEach(f => { touched.add(f); if (!check(f) && !bad) bad = f; });
-  if (bad) { (document.getElementById(bad) || $("#b-min")).focus(); return false; }
+  if (bad) { (document.getElementById(bad) || $("#b-cible")).focus(); return false; }
   return true;
 }
 $("#next").addEventListener("click", () => {
@@ -1315,7 +1312,7 @@ function data() {
     depart: label2(trip.dep), destination: label2(trip.arr),
     type_trajet: ar ? "aller_retour" : "aller_simple", date_depart: trip.d1, date_retour: ar ? trip.d2 : null,
     flexibilite: radio("flexibilite"), passagers: trip.pax,
-    devise: devise(), budget_min: B.min, budget_cible: B.cible, budget_max: B.max,
+    devise: devise(), budget_cible: B.cible, budget_max: B.max,
     bagage_soute: radio("bagage_soute") === "oui",
     prenom: $("#prenom").value.trim(), nom: $("#nom").value.trim(), email: $("#email").value.trim().toLowerCase(),
     telephone: $("#telephone").value.trim(), contact_prefere: radio("contact_prefere"),
@@ -1330,7 +1327,7 @@ function renderRecap() {
       ${row("Départ", d.depart)}${row("Destination", d.destination)}${row("Aller", fmtLong(d.date_depart))}${row("Retour", d.date_retour ? fmtLong(d.date_retour) : "Aller simple")}
       ${row("Flexibilité", flexTxt[d.flexibilite])}${row("Passagers", d.passagers)}</dl></section>
     <section><h3>Budget par passager <button type="button" class="lien" data-go="0">Modifier</button></h3><dl>
-      ${row("Devise", { EUR: "Euro", MXN: "Peso mexicain", USD: "Dollar US" }[d.devise])}${row("Minimum", eur(d.budget_min))}${row("Idéal", eur(d.budget_cible))}${row("Maximum", eur(d.budget_max))}${row("Bagage en soute", d.bagage_soute ? "Oui" : "Non")}</dl></section>
+      ${row("Devise", { EUR: "Euro", MXN: "Peso mexicain", USD: "Dollar US" }[d.devise])}${row("Idéal", eur(d.budget_cible))}${row("Maximum", eur(d.budget_max))}${row("Bagage en soute", d.bagage_soute ? "Oui" : "Non")}</dl></section>
     <section><h3>Coordonnées <button type="button" class="lien" data-go="1">Modifier</button></h3><dl>
       ${row("Nom", d.prenom + " " + d.nom)}${row("E-mail", d.email)}${row("Téléphone", d.telephone)}${row("Contact préféré", contactTxt[d.contact_prefere])}
       ${d.commentaire ? row("Précisions", d.commentaire) : ""}</dl></section>`;
@@ -1363,7 +1360,7 @@ async function submit() {
 }
 function resetForm() {
   $("#form").reset(); touched.clear(); $$(".ctrl.invalid").forEach(c => c.classList.remove("invalid"));
-  Object.assign(B, { min: 150, cible: 300, max: 500 }); paintBudget();
+  Object.assign(B, { min: 0, cible: 300, max: 500 }); paintBudget();
   $("#done").hidden = true; $("#form").hidden = false; $("#steps").hidden = false; cur = 0;
 }
 $("#again").addEventListener("click", () => {
