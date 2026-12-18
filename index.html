@@ -893,7 +893,7 @@ footer .logo .logo-img{width:76px;height:76px;box-shadow:0 0 0 3px rgba(255,255,
   <h3>Avis</h3><p>Si vous laissez un avis, nous enregistrons votre prénom, votre note, votre trajet (facultatif) et votre commentaire. Ils ne sont publiés qu'avec votre accord et après relecture. Vous pouvez demander leur retrait à tout moment.</p>
   <h3>Durée de conservation</h3><p><span data-cfg="conservation">12 mois</span> au maximum après votre demande.</p>
   <h3>Vos droits</h3><p>Accès, rectification, suppression et retrait du consentement : écrivez à <span data-cfg="emailContact"></span>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
-  <h3>Cookies</h3><p>Ce site n'utilise aucun cookie de suivi ni de publicité.</p>
+  <h3>Cookies et mesure d'audience</h3><p>Ce site n'utilise aucun cookie de suivi ni de publicité. Pour améliorer le site, nous comptons de façon anonyme les étapes atteintes pendant une visite (arrivée sur le site, choix de la destination, des dates, envoi de la demande) : aucune donnée personnelle n'est enregistrée, seulement un identifiant de visite tiré au hasard, gardé par votre navigateur jusqu'à la fermeture de l'onglet.</p>
 </div></dialog>
 
 <script>
@@ -1036,7 +1036,30 @@ function setField(id, text, sub) {
   v.innerHTML = esc(text) + (sub ? ` <small>${esc(sub)}</small>` : ""); $(id).classList.remove("err");
 }
 const placeName = p => p.code ? p.ville : p.libre;
+/* ---------- Mesure d'audience anonyme (aucun cookie, aucune donnée personnelle) ---------- */
+const suivi = (() => {
+  let sid = null, faits = new Set();
+  try {
+    sid = sessionStorage.getItem("sv_id");
+    if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem("sv_id", sid); }
+    faits = new Set(JSON.parse(sessionStorage.getItem("sv_faits") || "[]"));
+  } catch (e) { sid = sid || Math.random().toString(36).slice(2) + Date.now().toString(36); }
+  return etape => {
+    if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey || faits.has(etape)) return;
+    faits.add(etape);
+    try { sessionStorage.setItem("sv_faits", JSON.stringify([...faits])); } catch (e) {}
+    fetch(CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/evenements", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", apikey: CONFIG.supabaseAnonKey, Authorization: "Bearer " + CONFIG.supabaseAnonKey, Prefer: "return=minimal" },
+      body: JSON.stringify({ session: sid, etape })
+    }).catch(() => {});
+  };
+})();
+suivi("visite");
+
 function renderTrip() {
+  if (trip.dep && trip.arr) suivi("destination");
+  if (trip.d1) suivi("dates");
   if (trip.dep) setField("#f-dep", placeName(trip.dep), trip.dep.code || ""); else { $("#f-dep .v").className = "v ph"; $("#f-dep .v").textContent = "Ville ou aéroport"; }
   if (trip.arr) setField("#f-arr", placeName(trip.arr), trip.arr.code || ""); else { $("#f-arr .v").className = "v ph"; $("#f-arr .v").textContent = "Où allez-vous ?"; }
   const ar = radio("type_trajet") === "aller_retour";
@@ -1229,6 +1252,7 @@ function renderSide() {
     row("Flexibilité", flexTxt[radio("flexibilite")]) + row("Passagers", trip.pax);
 }
 function startDemande() {
+  suivi("formulaire");
   renderSide();
   $("#demande").hidden = false;
   if (!$("#done").hidden) resetForm();
@@ -1295,6 +1319,7 @@ paintBudget();
 const stepNames = ["Budget", "Coordonnées", "Vérification"];
 function go(i) {
   cur = i;
+  if (i === 2) suivi("coordonnees");
   $$(".step").forEach(s => s.hidden = Number(s.dataset.step) !== i);
   $$("#steps li").forEach(li => { const n = Number(li.dataset.i); li.classList.toggle("cur", n === i); li.classList.toggle("done", n < i); li.querySelector("i").textContent = n < i ? "✓" : n + 1; });
   $("#prev").hidden = i === 0;
@@ -1361,6 +1386,7 @@ async function submit() {
     $("#form").hidden = true; $("#steps").hidden = true;
     const canal = { whatsapp: "sur WhatsApp", email: "par e-mail", appel: "par téléphone" }[d.contact_prefere];
     $("#done-txt").textContent = `Merci ${d.prenom}. Nous cherchons les meilleures offres pour votre trajet et nous vous recontactons ${canal} ${delaiTxt}.`;
+    if (!demo) suivi("demande");
     $("#demo").hidden = !demo; $("#done").hidden = false; $("#done").focus({ preventScroll: true });
     $("#demande").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
