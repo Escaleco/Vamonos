@@ -99,7 +99,7 @@ button{font-family:inherit}
 .fbtn .v{font-size:17px;font-weight:700;display:flex;align-items:baseline;gap:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fbtn .v.ph{color:var(--gris-c);font-weight:500}
 .fbtn .v small{font-size:13px;font-weight:700;color:var(--gris)}
-.fbtn.err{box-shadow:inset 0 -2px 0 var(--erreur)}
+.fbtn.err{display:flex;box-shadow:inset 0 -2px 0 var(--erreur)}
 .fbtn.err .k{color:var(--erreur)}
 .swap{position:absolute;right:16px;top:64px;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--ligne);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--navy);z-index:2;transition:transform .25s}
 .swap:hover{border-color:var(--navy)}
@@ -1184,6 +1184,7 @@ $("#cal").addEventListener("click", e => {
   if (!ar) tmp = { d1: d, d2: null };
   else if (!tmp.d1 || tmp.d2 || d < tmp.d1) tmp = { d1: d, d2: null };
   else tmp.d2 = d;
+  if (tmp.d1 && (!ar || tmp.d2)) { trip.d1 = tmp.d1; trip.d2 = ar ? tmp.d2 : null; renderTrip(); hideErr(); }   // dates gardées même sans cliquer sur « Valider »
   renderCal(); $(`.day[data-d="${d}"]`)?.focus();
 });
 $("#cal-ok").addEventListener("click", () => { trip.d1 = tmp.d1; trip.d2 = radio("type_trajet") === "aller_retour" ? tmp.d2 : null; renderTrip(); hideErr(); close(false); $("#f-dates").focus(); });
@@ -1207,8 +1208,9 @@ $("#search").addEventListener("submit", e => {
   if (!trip.arr) return showErr("Choisissez votre destination.", "#f-arr");
   if (label2(trip.dep) === label2(trip.arr)) return showErr("Le départ et la destination doivent être différents.", "#f-arr");
   if (!isMx(trip.dep) && !isMx(trip.arr)) return showErr("Le départ ou l'arrivée doit être au Mexique.", "#f-arr");
-  if (!trip.d1) return showErr("Choisissez votre date de départ.", "#f-dates");
-  if (ar && !trip.d2) return showErr("Choisissez votre date de retour, ou passez en « Aller simple ».", "#f-dates");
+  const rouvrir = () => setTimeout(() => { renderCal(); open("#pop-dates", $("#f-dates")); }, 0);
+  if (!trip.d1) { showErr("Choisissez votre date de départ.", "#f-dates"); rouvrir(); return; }
+  if (ar && !trip.d2) { showErr("Choisissez votre date de retour, ou passez en « Aller simple ».", "#f-dates"); rouvrir(); return; }
   hideErr(); startDemande();
 });
 
